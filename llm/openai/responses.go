@@ -72,6 +72,60 @@ func WithStore(store bool) Option {
 	return func(o *Options) { o.store = &store }
 }
 
+// WithResponsesChainingEnabled opts into server-side response chaining on the
+// Responses API. Turn 1 of a chain sets Store=true even though it has no
+// previous-response id yet (the chain-entry trigger); without this, a turn-1
+// request that omits a previous id would not be stored and the chain could
+// never start (the turn-1 chain trap). An explicit [WithStore] takes precedence.
+func WithResponsesChainingEnabled(enabled bool) Option {
+	return func(o *Options) { o.chainingEnabled = enabled }
+}
+
+// WithResponsesPreviousResponseID chains this Responses API request onto a
+// prior stored response (turn 2+). Implies Store=true unless [WithStore] is
+// explicitly set.
+func WithResponsesPreviousResponseID(id string) Option {
+	return func(o *Options) { o.previousResponseID = id }
+}
+
+// WithResponsesPromptCacheKey sets prompt_cache_key on the Responses API,
+// routing requests that share a stable prefix to the same cache partition for
+// higher hit rates.
+func WithResponsesPromptCacheKey(key string) Option {
+	return func(o *Options) { o.promptCacheKey = key }
+}
+
+// WithResponsesPromptCacheRetention sets prompt_cache_retention on the
+// Responses API (e.g. "24h").
+func WithResponsesPromptCacheRetention(retention string) Option {
+	return func(o *Options) { o.promptCacheRetention = retention }
+}
+
+// WithResponsesSafetyIdentifier sets safety_identifier on the Responses API
+// (a salted per-user hash for OpenAI abuse-detection without exposing real
+// identity).
+func WithResponsesSafetyIdentifier(id string) Option {
+	return func(o *Options) { o.safetyIdentifier = id }
+}
+
+// WithResponsesServiceTier sets service_tier on the Responses API (e.g.
+// "auto", "flex", "priority").
+func WithResponsesServiceTier(tier string) Option {
+	return func(o *Options) { o.serviceTier = tier }
+}
+
+// WithResponsesTruncation sets the Responses API truncation strategy (e.g.
+// "auto", "disabled").
+func WithResponsesTruncation(mode string) Option {
+	return func(o *Options) { o.truncation = mode }
+}
+
+// WithResponsesMaxToolCalls caps the number of built-in tool invocations per
+// turn on the Responses API.
+func WithResponsesMaxToolCalls(n int64) Option {
+	return func(o *Options) { o.maxToolCalls = n }
+}
+
 // WithWebSearch enables the web_search built-in tool. Pass a [WebSearchOpts]
 // to tune context size, allowed domains, or user location. A configured user
 // location is always sent with type "approximate": the API requires the field
@@ -419,6 +473,37 @@ func (c *ResponsesClient) preparedParams(
 				responses.ResponseIncludableReasoningEncryptedContent,
 			}
 		}
+	} else if c.options.chainingEnabled || c.options.previousResponseID != "" {
+		params.Store = openaisdk.Bool(true)
+	}
+	if c.options.previousResponseID != "" {
+		params.PreviousResponseID = openaisdk.String(
+			c.options.previousResponseID,
+		)
+	}
+	if c.options.promptCacheKey != "" {
+		params.PromptCacheKey = openaisdk.String(c.options.promptCacheKey)
+	}
+	if c.options.promptCacheRetention != "" {
+		params.PromptCacheRetention = responses.ResponseNewParamsPromptCacheRetention(
+			c.options.promptCacheRetention,
+		)
+	}
+	if c.options.safetyIdentifier != "" {
+		params.SafetyIdentifier = openaisdk.String(c.options.safetyIdentifier)
+	}
+	if c.options.serviceTier != "" {
+		params.ServiceTier = responses.ResponseNewParamsServiceTier(
+			c.options.serviceTier,
+		)
+	}
+	if c.options.truncation != "" {
+		params.Truncation = responses.ResponseNewParamsTruncation(
+			c.options.truncation,
+		)
+	}
+	if c.options.maxToolCalls > 0 {
+		params.MaxToolCalls = openaisdk.Int(c.options.maxToolCalls)
 	}
 	if len(tools) > 0 {
 		if c.options.parallelToolCalls != nil {

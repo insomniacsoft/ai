@@ -76,6 +76,14 @@ type Options struct {
 	separateReasoningUsage bool
 	store                  *bool
 	builtinTools           []responses.ToolUnionParam
+	previousResponseID     string
+	promptCacheKey         string
+	promptCacheRetention   string
+	safetyIdentifier       string
+	serviceTier            string
+	truncation             string
+	maxToolCalls           int64
+	chainingEnabled        bool
 }
 
 // modelBodyField is a request body field sent only for matching models.
