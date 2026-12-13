@@ -98,10 +98,12 @@ func GetCustomProvider(provider string) (CustomProviderConfig, bool) {
 
 // TokenUsage tracks the number of tokens consumed during an LLM interaction.
 type TokenUsage struct {
-	InputTokens         int64
-	OutputTokens        int64
-	CacheCreationTokens int64
-	CacheReadTokens     int64
+	InputTokens           int64
+	OutputTokens          int64
+	CacheCreationTokens   int64
+	CacheCreation5mTokens int64
+	CacheCreation1hTokens int64
+	CacheReadTokens       int64
 	// ReasoningTokens counts tokens spent on internal reasoning/thinking, as
 	// a subset of OutputTokens. OpenAI and Azure (Chat and Responses where
 	// available), xAI (Chat and Responses), Anthropic and Claude on Bedrock,
@@ -122,6 +124,8 @@ func (u *TokenUsage) Add(other TokenUsage) {
 	u.InputTokens += other.InputTokens
 	u.OutputTokens += other.OutputTokens
 	u.CacheCreationTokens += other.CacheCreationTokens
+	u.CacheCreation5mTokens += other.CacheCreation5mTokens
+	u.CacheCreation1hTokens += other.CacheCreation1hTokens
 	u.CacheReadTokens += other.CacheReadTokens
 	u.ReasoningTokens += other.ReasoningTokens
 }
